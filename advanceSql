@@ -1,0 +1,191 @@
+/*Q1 What is a Common Table Expression (CTE), and how does it improve SQL query readability?
+=> A Common Table Expression (CTE) is a temporary result set that you define at the start of a SQL query using the WITH keyword. You can use it like a table inside that query.
+-Simplifies complex queries
+Instead of writing long, nested queries, you split the logic into clear steps.
+-Easy to understand
+Giving a name to a query (like sales_data) helps you quickly understand what it does.
+-Cleaner code
+The query looks more organized and less confusing.
+-Reusable inside the query
+You can use the CTE multiple times in the same query without rewriting it.
+-Do not store data permanently
+-Improves Logical Flow
+CTEs allow SQL to be read from top to bottom, similar to procedural logic, instead of inside-out nested subqueries.
+*/
+
+/*Q2 Why are some views updatable while others are read-only? Explain with an example.
+=> Updatable View
+A view is updatable when it is based on one table and has no calculations or joins.
+
+Example
+CREATE VIEW student_view AS
+SELECT id, name
+FROM students;
+
+You can update it:
+UPDATE student_view
+SET name = 'Rahul'
+WHERE id = 1;
+
+Read-Only View
+
+A view is read-only when it uses JOIN, GROUP BY, or aggregate functions like SUM or COUNT.
+Example
+CREATE VIEW marks_view AS
+SELECT class, AVG(marks)
+FROM students
+GROUP BY class;
+This view cannot be updated because one row represents many rows from the table.
+In updateable view one table, no Calculations
+Read-only view joins or calculations
+*/
+
+/*Q3 What advantages do stored procedures offer compared to writing raw SQL queries repeatedly?
+
+Stored procedures are useful because they make SQL work easier and safer.
+
+Advantages:
+
+Write once, use many times
+You do not need to write the same SQL again and again.
+
+Faster execution
+Stored procedures usually run faster than normal queries.
+
+Easy to change
+If something needs to be updated, you change it in one place only.
+
+More secure
+Users can run the procedure without directly accessing tables.
+
+Fewer mistakes
+Using the same tested code reduces errors
+*/
+
+/*Q4 What is the purpose of triggers in a database? Mention one use case where a trigger is essential
+A trigger is used to automatically perform an action in the database when something changes, like insert, update, or delete.
+
+Purpose of Triggers
+To do tasks automatically
+To keep data correct
+To track changes
+
+Simple Example (Use Case)
+Automatic record tracking
+When a salary is updated, a trigger can automatically save the old salary in another table.
+This is important because it works automatically, without depending on the user.
+*/
+
+/* Q5 Explain the need for data modelling and normalization when designing a database 
+=>Data modelling and normalization are needed to make a database clear and correct.
+
+Data Modelling
+It is planning how data will be stored
+
+Shows tables and their relationships
+
+Helps avoid confusion before creating the database
+
+Normalization
+Organizes data properly
+Removes duplicate data
+Avoids errors during insert, update, and delete
+
+In short
+Data modelling = plan the database
+Normalization = clean and organize data
+They help create a database that is easy to use and maintain.*/
+Create database AdvancedSql;
+use AdvancedSql;
+Create table products (
+Product int primary key, 
+ProductName varchar(100),
+category varchar (50),
+Price Decimal (10,2));
+Insert into products values
+(1,'Keyboard','Electronics',1200),
+(2,'Mouse','Electronics',800),
+(3,'Chair','Furniture',2500);
+Insert into products values
+(4,'Desk','Furniture',5500);
+Create table Sales(
+SaleID int primary key, 
+ProductID int,
+Quantity int,
+Saledate Date,
+foreign key (ProductID) references products(Product));
+Insert into sales Values
+(1,1,4,'2024-01-05'),
+(2,2,10,'2024-01-06'),
+(3,3,2,'2024-01-10'),
+(4,4,1,'2024-01-11');
+
+/*Q6 Write a CTE to calculate the total revenue for each product (Revenues = Price × Quantity), and return only products where  revenue > 3000*/
+With revenue_cte as (
+Select products.ProductName,products.Product, Sum(products.Price * Sales.Quantity) as Revenue
+from products
+join Sales
+on products.Product = Sales.ProductID
+Group by products.ProductName,products.Product
+)
+Select *
+from revenue_cte
+where Revenue >3000;
+
+/* Q7. Create a view named vw_CategorySummary that shows: Category, TotalProducts, AveragePrice. */
+CREATE VIEW vw_CategorySummary AS
+SELECT
+    category AS Category,
+    COUNT(Product) AS TotalProducts,
+    AVG(Price) AS AveragePrice
+FROM products
+GROUP BY category;
+ SELECT * FROM vw_CategorySummary;
+
+/* Q8 Create an updatable view containing ProductID, ProductName, and Price. Then update the price of ProductID = 1 using the view*/
+CREATE VIEW vw_ProductDetails AS
+SELECT
+    Product AS ProductID,
+    ProductName,
+    Price
+FROM products;
+UPDATE vw_ProductDetails
+SET Price = 1500
+WHERE ProductID = 1;
+SELECT * FROM vw_ProductDetails;
+
+/* Q9.Create a stored procedure that accepts a category name and returns all products belonging to that category*/
+DELIMITER //
+
+CREATE PROCEDURE GetProductsByCategory(IN cat_name VARCHAR(50))
+BEGIN
+    SELECT Product, ProductName, category, Price
+    FROM products
+    WHERE category = cat_name;
+END //
+
+DELIMITER ;
+CALL GetProductsByCategory('Electronics');
+
+/* Q10 Create an AFTER DELETE trigger on the  table ProductArchive timestamp. Products table that archives deleted product rows into a new  . The archive should store ProductID, ProductName, Category, Price, and DeletedAt time stamp   */
+CREATE TABLE ProductArchive (
+    ProductID INT,
+    ProductName VARCHAR(100),
+    Category VARCHAR(50),
+    Price DECIMAL(10,2),
+    DeletedAt TIMESTAMP
+);
+DELIMITER //
+
+CREATE TRIGGER trg_AfterDelete_Products
+AFTER DELETE ON products
+FOR EACH ROW
+BEGIN
+    INSERT INTO ProductArchive
+    (ProductID, ProductName, Category, Price, DeletedAt)
+    VALUES
+    (OLD.Product, OLD.ProductName, OLD.Category, OLD.Price, NOW());
+END //
+
+DELIMITER ;
+
